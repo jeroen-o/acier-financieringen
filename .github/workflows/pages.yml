@@ -32,7 +32,10 @@ jobs:
       - name: Bouw de site
         run: node build.js
         env:
+          # Zet een repository-secret SITE_PASSWORD om de site weer achter een
+          # wachtwoord te zetten; zonder dat secret wordt onversleuteld gepubliceerd.
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          PUBLISH_UNENCRYPTED: 'true'
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
       - uses: actions/upload-pages-artifact@v3
         with:

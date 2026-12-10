@@ -17,12 +17,12 @@ Bij elke push naar `main` bouwt GitHub Actions de site en zet die op GitHub Page
 
 ## Eenmalig instellen
 
-1. **Wachtwoord**: Settings → Secrets and variables → Actions → New repository secret,
-   naam `SITE_PASSWORD`, waarde een wachtwoord van minimaal 12 tekens.
-2. **Pages**: Settings → Pages → Source: **GitHub Actions**.
-3. Start de publicatie: Actions → "Publiceer naar GitHub Pages" → Run workflow.
+1. **Pages**: Settings → Pages → Source: **GitHub Actions**.
+2. Start de publicatie: Actions → "Publiceer naar GitHub Pages" → Run workflow.
+3. **Optioneel wachtwoord**: Settings → Secrets and variables → Actions → New repository secret,
+   naam `SITE_PASSWORD`, waarde minimaal 12 tekens. Daarna wordt de site versleuteld achter een wachtwoord gepubliceerd.
 
-Zonder `SITE_PASSWORD` mislukt de bouw; de site wordt nooit onversleuteld gepubliceerd.
+De site is standaard **zonder wachtwoord** openbaar (wel met `noindex`/`robots.txt`). Wil je hem achter een wachtwoord zetten, voeg dan secret `SITE_PASSWORD` toe (stap 1); zonder dat secret wordt onversleuteld gepubliceerd.
 
 ## Afscherming
 
