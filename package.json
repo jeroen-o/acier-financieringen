@@ -1,0 +1,8 @@
+{
+  "name": "acier-financieringen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Website Acier Financieringen met beheer van rentetarieven",
+  "scripts": { "start": "node server.js", "test": "node test.js" },
+  "engines": { "node": ">=18" }
+}
