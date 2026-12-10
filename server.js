@@ -24,6 +24,8 @@ const cfg = {
   sessionHours: 8,
   adminUser: process.env.ADMIN_USERNAME || 'beheer',
   adminHash: process.env.ADMIN_PASSWORD_HASH || '',
+  stagingUser: process.env.STAGING_USERNAME || 'test',
+  stagingHash: process.env.STAGING_PASSWORD_HASH || '',
   entra: {
     tenant: process.env.ENTRA_TENANT_ID || '',
     clientId: process.env.ENTRA_CLIENT_ID || '',
@@ -103,6 +105,28 @@ function throttled(ip) {
   return list.length >= 5;
 }
 const noteFailure = ip => attempts.get(ip).push(Date.now());
+
+/* ---------- testomgeving: hele site achter wachtwoord (HTTP Basic) + noindex ---------- */
+const stagingEnabled = () => !!cfg.stagingHash;
+const stagingOk = new Set();
+function stagingGate(req, res) {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  const header = req.headers.authorization || '';
+  const key = crypto.createHash('sha256').update(header).digest('hex');
+  if (stagingOk.has(key)) return true;
+  const ip = clientIp(req);
+  if (throttled(ip)) { res.writeHead(429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '900' }); res.end('Te veel pogingen. Probeer het over 15 minuten opnieuw.'); return false; }
+  const m = header.match(/^Basic (.+)$/);
+  if (m) {
+    const raw = Buffer.from(m[1], 'base64').toString('utf8');
+    const i = raw.indexOf(':');
+    if (i > 0 && safeEqual(raw.slice(0, i), cfg.stagingUser) && verifyPassword(raw.slice(i + 1), cfg.stagingHash)) { stagingOk.add(key); return true; }
+    noteFailure(ip);
+  }
+  res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Testomgeving", charset="UTF-8"', 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end('Deze testomgeving is afgeschermd.');
+  return false;
+}
 
 /* ---------- tarieven ---------- */
 const readRates = () => JSON.parse(fs.readFileSync(RATES_FILE, 'utf8'));
@@ -276,6 +300,7 @@ function serveStatic(req, res, pathname) {
   if (ext === '.html') {
     headers['Cache-Control'] = 'no-cache';
     let html = fs.readFileSync(file, 'utf8');
+    if (stagingEnabled()) html = html.replace('<head>', '<head>\n<meta name="robots" content="noindex, nofollow, noarchive">');
     if (html.includes('<!--RATES-->')) html = html.replace('<!--RATES-->', renderRates(readRates()));
     res.writeHead(200, headers);
     return res.end(req.method === 'HEAD' ? undefined : html);
@@ -294,6 +319,11 @@ async function handle(req, res) {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   if (cfg.secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+
+  if (stagingEnabled()) {
+    if (!stagingGate(req, res)) return;
+    if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('User-agent: *\nDisallow: /\n'); }
+  }
 
   if (!p.startsWith('/api/')) {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
@@ -387,11 +417,12 @@ if (require.main === module) {
   if (process.argv[2] === 'hash') {
     const pw = process.argv[3];
     if (!pw || pw.length < 12) { console.error('Gebruik: node server.js hash "<wachtwoord van minimaal 12 tekens>"'); process.exit(1); }
-    console.log(`ADMIN_PASSWORD_HASH=${hashPassword(pw)}`);
+    console.log(`Hash (voor ADMIN_PASSWORD_HASH of STAGING_PASSWORD_HASH):\n${hashPassword(pw)}`);
     process.exit(0);
   }
   if (!process.env.SESSION_SECRET) console.warn('Let op: SESSION_SECRET ontbreekt; sessies vervallen bij een herstart.');
   if (!passwordEnabled() && !entraEnabled()) console.warn('Let op: geen inlogmethode ingesteld; het beheer is niet bereikbaar. Zie README.md.');
+  if (stagingEnabled()) console.log('Testomgeving: hele site achter wachtwoord, noindex actief.');
   http.createServer((req, res) => {
     handle(req, res).catch(e => { console.error(e); if (!res.headersSent) json(res, 500, { error: 'Serverfout' }); else res.end(); });
   }).listen(cfg.port, () => console.log(`Acier Financieringen draait op http://localhost:${cfg.port}`));
