@@ -39,7 +39,7 @@ Zonder ingestelde inlogmethode is het beheer niet bereikbaar. Beide methoden kun
 node server.js hash "<wachtwoord van minimaal 12 tekens>"
 ```
 
-Zet de uitvoer (`ADMIN_PASSWORD_HASH=...`) in `.env`. De gebruikersnaam is `ADMIN_USERNAME` (standaard `beheer`).
+Zet de hash in `.env` als `ADMIN_PASSWORD_HASH`. De gebruikersnaam is `ADMIN_USERNAME` (standaard `beheer`).
 Na 5 mislukte pogingen is inloggen vanaf dat IP-adres 15 minuten geblokkeerd.
 
 ### Microsoft (Entra ID)
@@ -51,6 +51,17 @@ Na 5 mislukte pogingen is inloggen vanaf dat IP-adres 15 minuten geblokkeerd.
    `ENTRA_ALLOWED_USERS` (kommagescheiden accounts die mogen beheren).
 
 Alleen accounts uit de eigen tenant die in `ENTRA_ALLOWED_USERS` staan krijgen toegang.
+
+## Testomgeving
+
+Zet `STAGING_PASSWORD_HASH` (zelfde `hash`-commando) en eventueel `STAGING_USERNAME` (standaard `test`).
+Dan geldt voor de hele site, inclusief assets, API en beheer:
+
+- de browser vraagt eerst om gebruikersnaam en wachtwoord (HTTP Basic, alleen gebruiken over https);
+- elke respons krijgt `X-Robots-Tag: noindex, nofollow, noarchive`, elke pagina een `noindex`-metatag,
+  en `/robots.txt` sluit alles uit.
+
+Laat `STAGING_PASSWORD_HASH` leeg op productie.
 
 ## Hosting
 

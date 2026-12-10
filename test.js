@@ -66,6 +66,18 @@ const http = require('http');
   assert.strictEqual((await fetch(base + '/api/auth/login', { method: 'POST', headers: H, body: JSON.stringify({ username: 'beheer', password: 'een-lang-testwachtwoord' }) })).status, 429);
   const ms = await fetch(base + '/api/auth/microsoft', { redirect: 'manual' });
   assert(ms.headers.get('location').startsWith('https://login.microsoftonline.com/tenant-1/oauth2/v2.0/authorize?'));
+
+  // testomgeving: alles achter Basic-wachtwoord, noindex
+  s.cfg.stagingHash = s.hashPassword('test-omgeving-wachtwoord');
+  const basic = pw => ({ Authorization: 'Basic ' + Buffer.from('test:' + pw).toString('base64'), 'X-Forwarded-For': '9.9.9.9' });
+  s.cfg.secure = true; // X-Forwarded-For telt mee, zodat de eerdere blokkade van dit IP niet stoort
+  for (const u of ['/', '/api/rates', '/assets/css/website.css', '/beheer/']) assert.strictEqual((await fetch(base + u, { headers: { 'X-Forwarded-For': '9.9.9.9' } })).status, 401);
+  assert.strictEqual((await fetch(base + '/', { headers: basic('fout') })).status, 401);
+  const ok = await fetch(base + '/', { headers: basic('test-omgeving-wachtwoord') });
+  assert.strictEqual(ok.status, 200);
+  assert(ok.headers.get('x-robots-tag').includes('noindex'));
+  assert((await ok.text()).includes('<meta name="robots" content="noindex'));
+  assert((await (await fetch(base + '/robots.txt', { headers: basic('test-omgeving-wachtwoord') })).text()).includes('Disallow: /'));
   srv.close();
   console.log('Alle tests geslaagd');
 })().catch(e => { console.error(e); process.exit(1); });
