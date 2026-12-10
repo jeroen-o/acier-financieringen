@@ -60,28 +60,21 @@ td:first-child input{text-align:left;min-width:130px}
   </div>
 </header>
 <main>
-  <section class="kaart login" id="loginView" hidden>
+  <section class="kaart login" id="loginView">
     <h1>Beheer rentetarieven</h1>
-    <p>Log in om de rentetarieven aan te passen.</p>
+    <p>Log in met een GitHub-toegangstoken dat schrijfrechten heeft op de repository van deze site.</p>
     <div class="melding fout" id="loginFout" role="alert" hidden></div>
-    <a class="knop ms" id="msKnop" href="/api/auth/microsoft" hidden>
-      <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
-      Inloggen met Microsoft
-    </a>
-    <div class="of" id="of" hidden>of</div>
-    <form id="loginForm" hidden>
-      <label for="gebruiker">Gebruikersnaam</label>
-      <input id="gebruiker" name="username" autocomplete="username" required>
-      <label for="wachtwoord">Wachtwoord</label>
-      <input id="wachtwoord" name="password" type="password" autocomplete="current-password" required>
-      <p style="margin:18px 0 0"><button type="submit">Inloggen</button></p>
+    <form id="loginForm">
+      <label for="token">GitHub-toegangstoken</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" required>
+      <p class="hint">Het token blijft alleen in dit browsertabblad en wordt nergens opgeslagen. Aanmaken: GitHub → Settings → Developer settings → Fine-grained tokens, met voor deze repository de permissie “Contents: Read and write”.</p>
+      <p style="margin:18px 0 0"><button type="submit" id="loginKnop">Inloggen</button></p>
     </form>
-    <p id="geenMethode" class="melding fout" hidden>Er is nog geen inlogmethode ingesteld op de server. Zie README.md.</p>
   </section>
 
   <section id="editView" hidden>
     <h1>Rentetarieven beheren</h1>
-    <p>Wijzigingen staan na het opslaan direct op <a href="/onze-rentetarieven/" target="_blank" rel="noopener">de tarievenpagina</a>. Laat een veld leeg voor “n.v.t.”.</p>
+    <p>Wijzigingen staan ongeveer een minuut na het opslaan op <a href="/onze-rentetarieven/" target="_blank" rel="noopener">de tarievenpagina</a>. Laat een veld leeg voor “n.v.t.”.</p>
     <div class="kaart">
       <label for="datum" style="margin-top:0">Tarieven voor het laatst gewijzigd op</label>
       <input class="datum" id="datum" type="date" required>
@@ -104,17 +97,25 @@ td:first-child input{text-align:left;min-width:130px}
   var $ = function (id) { return document.getElementById(id); };
   var origineel = null, werk = null, bezig = false;
 
-  function api(methode, pad, body) {
-    return fetch(pad, {
-      method: methode, credentials: 'same-origin',
-      headers: body ? { 'Content-Type': 'application/json', 'X-Requested-With': 'acier-beheer' } : { 'X-Requested-With': 'acier-beheer' },
+  var REPO = '__REPO__', BRANCH = '__BRANCH__', PAD = 'data/rates.json';
+  var token = null, sha = null;
+
+  function gh(methode, pad, body) {
+    return fetch('https://api.github.com' + pad, {
+      method: methode, cache: 'no-store',
+      headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28' },
       body: body ? JSON.stringify(body) : undefined
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) { var e = new Error(j.error || 'Er ging iets mis'); e.status = r.status; throw e; }
+        if (!r.ok) { var e = new Error(j.message || 'Er ging iets mis'); e.status = r.status; throw e; }
         return j;
       });
     });
+  }
+  function naarB64(tekst) { var b = new TextEncoder().encode(tekst), s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); }
+  function vanB64(b64) { var s = atob(b64.replace(/\s/g, '')), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new TextDecoder().decode(b); }
+  function haalTarieven(ref) {
+    return gh('GET', '/repos/' + REPO + '/contents/' + PAD + '?ref=' + encodeURIComponent(ref)).then(function (j) { return { sha: j.sha, rates: JSON.parse(vanB64(j.content)) }; });
   }
   function fmt(v) { return v === null ? '' : v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function parse(s) {
@@ -175,54 +176,56 @@ td:first-child input{text-align:left;min-width:130px}
     $('status').textContent = !anders ? 'Geen wijzigingen' : ok ? 'Niet-opgeslagen wijzigingen' : 'Controleer de rood gemarkeerde velden';
   }
   function historie() {
-    api('GET', '/api/admin/history').then(function (lijst) {
+    gh('GET', '/repos/' + REPO + '/commits?path=' + PAD + '&sha=' + encodeURIComponent(BRANCH) + '&per_page=20').then(function (lijst) {
       var ul = $('historie'); if (!lijst.length) return; ul.textContent = '';
-      lijst.forEach(function (h) {
+      lijst.forEach(function (c) {
         var terug = el('button', { type: 'button', className: 'licht klein', text: 'Laad in formulier' });
-        terug.addEventListener('click', function () { werk = JSON.parse(JSON.stringify(h.rates)); teken(); gewijzigd(); window.scrollTo(0, 0); });
-        ul.appendChild(el('li', {}, [document.createTextNode(new Date(h.at).toLocaleString('nl-NL') + ' — ' + h.user + ' '), terug]));
+        terug.addEventListener('click', function () {
+          haalTarieven(c.sha).then(function (d) { werk = d.rates; teken(); gewijzigd(); window.scrollTo(0, 0); })
+            .catch(function (err) { $('status').textContent = 'Laden mislukt: ' + err.message; });
+        });
+        var wie = (c.author && c.author.login) || c.commit.author.name;
+        ul.appendChild(el('li', {}, [document.createTextNode(new Date(c.commit.author.date).toLocaleString('nl-NL') + ' — ' + wie + ' '), terug]));
       });
     }).catch(function () {});
   }
   function toonEditor(user) {
     $('loginView').hidden = true; $('editView').hidden = false; $('wie').hidden = false; $('wieNaam').textContent = 'Ingelogd als ' + user;
-    api('GET', '/api/rates').then(function (r) { origineel = r; werk = JSON.parse(JSON.stringify(r)); teken(); gewijzigd(); historie(); });
+    return haalTarieven(BRANCH).then(function (d) { sha = d.sha; origineel = d.rates; werk = JSON.parse(JSON.stringify(d.rates)); teken(); gewijzigd(); historie(); });
   }
-  function toonLogin(st, fout) {
-    $('editView').hidden = true; $('wie').hidden = true; $('loginView').hidden = false;
-    $('msKnop').hidden = !st.microsoft; $('loginForm').hidden = !st.password;
-    $('of').hidden = !(st.microsoft && st.password); $('geenMethode').hidden = st.microsoft || st.password;
-    if (fout) { $('loginFout').textContent = fout; $('loginFout').hidden = false; }
-  }
-  function start() {
-    var fouten = { 'sso': 'Inloggen met Microsoft is mislukt. Probeer het opnieuw.', 'geen-toegang': 'Dit Microsoft-account heeft geen toegang tot het beheer.', 'sso-uit': 'Inloggen met Microsoft is niet ingesteld.' };
-    var f = new URLSearchParams(location.search).get('fout');
-    if (f) history.replaceState(null, '', '/beheer/');
-    api('GET', '/api/auth/status').then(function (st) { if (st.user) toonEditor(st.user); else toonLogin(st, fouten[f]); });
-  }
+  function loginFout(tekst) { token = null; $('loginKnop').disabled = false; $('loginFout').textContent = tekst; $('loginFout').hidden = false; }
 
   $('loginForm').addEventListener('submit', function (e) {
-    e.preventDefault(); $('loginFout').hidden = true;
-    api('POST', '/api/auth/login', { username: $('gebruiker').value, password: $('wachtwoord').value })
-      .then(function (r) { $('wachtwoord').value = ''; toonEditor(r.user); })
-      .catch(function (err) { $('loginFout').textContent = err.message; $('loginFout').hidden = false; });
+    e.preventDefault(); $('loginFout').hidden = true; $('loginKnop').disabled = true;
+    token = $('token').value.trim();
+    gh('GET', '/repos/' + REPO).then(function (repo) {
+      if (!repo.permissions || !repo.permissions.push) throw new Error('geen-rechten');
+      return gh('GET', '/user').then(function (u) { return u.login; }, function () { return 'GitHub-gebruiker'; });
+    }).then(function (login) { $('token').value = ''; $('loginKnop').disabled = false; return toonEditor(login); })
+      .catch(function (err) {
+        loginFout(err.message === 'geen-rechten' ? 'Dit token heeft geen schrijfrechten op de repository.'
+          : err.status === 401 ? 'Het token is ongeldig of verlopen.'
+          : err.status === 404 ? 'Dit token heeft geen toegang tot de repository.'
+          : 'Inloggen mislukt: ' + err.message);
+      });
   });
-  $('uitloggen').addEventListener('click', function () { api('POST', '/api/auth/logout', {}).then(function () { location.reload(); }); });
+  $('uitloggen').addEventListener('click', function () { token = null; werk = origineel = null; location.reload(); });
   $('datum').addEventListener('input', function () { werk.updated = $('datum').value; gewijzigd(); });
   $('herstel').addEventListener('click', function () { werk = JSON.parse(JSON.stringify(origineel)); teken(); gewijzigd(); });
   $('opslaan').addEventListener('click', function () {
-    if (!confirm('De tarieven worden direct op de website gepubliceerd. Doorgaan?')) return;
+    if (!confirm('De tarieven worden op de website gepubliceerd. Doorgaan?')) return;
     bezig = true; gewijzigd(); $('status').textContent = 'Bezig met opslaan…';
-    api('PUT', '/api/admin/rates', werk).then(function (r) {
-      origineel = r; werk = JSON.parse(JSON.stringify(r)); bezig = false; teken(); gewijzigd(); $('status').textContent = 'Opgeslagen en gepubliceerd'; historie();
+    gh('PUT', '/repos/' + REPO + '/contents/' + PAD, { message: 'Tarieven gewijzigd via beheer', content: naarB64(JSON.stringify(werk, null, 2) + '\n'), sha: sha, branch: BRANCH }).then(function (r) {
+      sha = r.content.sha; origineel = JSON.parse(JSON.stringify(werk)); bezig = false; teken(); gewijzigd();
+      $('status').textContent = 'Opgeslagen. De website wordt bijgewerkt; dit duurt ongeveer een minuut.'; historie();
     }).catch(function (err) {
       bezig = false; gewijzigd();
-      if (err.status === 401) { alert('Uw sessie is verlopen. Log opnieuw in.'); location.reload(); return; }
-      $('status').textContent = 'Opslaan mislukt: ' + err.message;
+      $('status').textContent = err.status === 409 ? 'Opslaan mislukt: de tarieven zijn intussen door iemand anders gewijzigd. Herlaad de pagina.'
+        : err.status === 401 ? 'Opslaan mislukt: het token is verlopen. Log opnieuw in.'
+        : 'Opslaan mislukt: ' + err.message;
     });
   });
   window.addEventListener('beforeunload', function (e) { if (werk && JSON.stringify(werk) !== JSON.stringify(origineel)) { e.preventDefault(); e.returnValue = ''; } });
-  start();
 })();
 </script>
 </body>
