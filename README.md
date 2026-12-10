@@ -1,71 +1,59 @@
 # Acier Financieringen
 
-Website van Acier Financieringen met een beveiligde beheerpagina voor de rentetarieven.
-Geen dependencies en geen build-step; alleen Node.js 18 of hoger.
+Website van Acier Financieringen, gepubliceerd via GitHub Pages, met een beheerpagina voor de rentetarieven.
+Alles draait binnen GitHub: geen server, geen dependencies.
 
-## Starten
-
-```bash
-cp .env.example .env
-```
-
-```bash
-node server.js
-```
-
-De site draait daarna op http://localhost:3000, het beheer op `/beheer/`.
-
-## Opbouw
+## Hoe het werkt
 
 | Pad | Inhoud |
 | --- | --- |
-| `public/` | Statische pagina's en assets van de site |
+| `public/` | Pagina's en assets van de site |
 | `public/beheer/` | Beheerpagina voor de rentetarieven |
 | `data/rates.json` | De actuele tarieven (bron voor `/onze-rentetarieven/`) |
-| `data/history.jsonl` | Wijzigingslog: wie, wanneer, welke tarieven (niet in git) |
-| `server.js` | Webserver, inloggen en tarieven-API |
-| `test.js` | Rooktest (`node test.js`) |
+| `build.js` | Bouwt `dist/`: tarieven invoegen, basispad zetten, pagina's versleutelen |
+| `.github/workflows/pages.yml` | Test, bouwt en publiceert bij elke wijziging op `main` |
 
-De tabellen op `/onze-rentetarieven/` worden bij elk verzoek door de server opgebouwd uit
-`data/rates.json`. Na "Opslaan en publiceren" staan wijzigingen dus direct live.
+Bij elke push naar `main` bouwt GitHub Actions de site en zet die op GitHub Pages.
 
-## Inloggen instellen
+## Eenmalig instellen
 
-Zonder ingestelde inlogmethode is het beheer niet bereikbaar. Beide methoden kunnen naast elkaar.
+1. **Wachtwoord**: Settings → Secrets and variables → Actions → New repository secret,
+   naam `SITE_PASSWORD`, waarde een wachtwoord van minimaal 12 tekens.
+2. **Pages**: Settings → Pages → Source: **GitHub Actions**.
+3. Start de publicatie: Actions → "Publiceer naar GitHub Pages" → Run workflow.
 
-### Wachtwoord
+Zonder `SITE_PASSWORD` mislukt de bouw; de site wordt nooit onversleuteld gepubliceerd.
+
+## Afscherming
+
+Elke pagina wordt versleuteld gepubliceerd (AES-256-GCM, sleutel via PBKDF2 uit `SITE_PASSWORD`).
+Bezoekers voeren het wachtwoord één keer per browsersessie in. Daarnaast: `noindex` op elke pagina en
+een `robots.txt` die alles uitsluit.
+
+Let op:
+- De versleutelde bestanden zijn openbaar op te halen; de bescherming is zo sterk als het wachtwoord.
+  Gebruik een lang, willekeurig wachtwoord.
+- Afbeeldingen, stylesheets en pdf's zijn niet versleuteld en via hun directe adres bereikbaar.
+- De bronbestanden in deze repository zijn niet versleuteld. Zet de repository op privé als de
+  inhoud niet openbaar mag zijn (GitHub Pages op een privé-repository vereist een betaald GitHub-pakket).
+
+## Tarieven aanpassen
+
+1. Open de site, klik rechtsboven op "Inloggen beheer".
+2. Log in met een GitHub-toegangstoken (fine-grained, alleen deze repository, permissie
+   "Contents: Read and write"). Het token wordt nergens opgeslagen.
+3. Pas de tarieven aan en kies "Opslaan en publiceren".
+
+Opslaan maakt een commit op `data/rates.json`; ongeveer een minuut later staat de wijziging op de site.
+De wijzigingshistorie is de git-geschiedenis van dat bestand. Ongeldige tarieven (buiten 0–25%, ontbrekende
+velden) worden bij het bouwen geweigerd; de vorige versie blijft dan online.
+
+## Lokaal bouwen
 
 ```bash
-node server.js hash "<wachtwoord van minimaal 12 tekens>"
+SITE_PASSWORD="<wachtwoord>" node build.js
 ```
 
-Zet de hash in `.env` als `ADMIN_PASSWORD_HASH`. De gebruikersnaam is `ADMIN_USERNAME` (standaard `beheer`).
-Na 5 mislukte pogingen is inloggen vanaf dat IP-adres 15 minuten geblokkeerd.
-
-### Microsoft (Entra ID)
-
-1. Maak in het Entra-beheercentrum een app-registratie aan (single tenant).
-2. Voeg als redirect-URI (type Web) toe: `<BASE_URL>/api/auth/microsoft/callback`.
-3. Maak een client secret aan.
-4. Vul in `.env`: `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_CLIENT_SECRET`, `BASE_URL` en
-   `ENTRA_ALLOWED_USERS` (kommagescheiden accounts die mogen beheren).
-
-Alleen accounts uit de eigen tenant die in `ENTRA_ALLOWED_USERS` staan krijgen toegang.
-
-## Testomgeving
-
-Zet `STAGING_PASSWORD_HASH` (zelfde `hash`-commando) en eventueel `STAGING_USERNAME` (standaard `test`).
-Dan geldt voor de hele site, inclusief assets, API en beheer:
-
-- de browser vraagt eerst om gebruikersnaam en wachtwoord (HTTP Basic, alleen gebruiken over https);
-- elke respons krijgt `X-Robots-Tag: noindex, nofollow, noarchive`, elke pagina een `noindex`-metatag,
-  en `/robots.txt` sluit alles uit.
-
-Laat `STAGING_PASSWORD_HASH` leeg op productie.
-
-## Hosting
-
-- Zet `NODE_ENV=production` (cookies alleen over https) en een vaste `SESSION_SECRET`.
-- `data/` moet beschrijfbaar en persistent zijn. Op hosting met een vluchtig bestandssysteem:
-  wijs `DATA_DIR` naar een gekoppelde schijf, anders gaan wijzigingen bij een herstart verloren.
-- Draai de server achter https (reverse proxy of platform-TLS).
+```bash
+node test.js
+```
