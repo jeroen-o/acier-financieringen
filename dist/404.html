@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Testomgeving</title>
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f4f4;color:#222;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+form{background:#fff;border:1px solid #ccc;border-radius:4px;padding:28px;max-width:360px;width:100%;box-sizing:border-box}
+h1{font-size:20px;margin:0 0 8px}p{font-size:14px;margin:0 0 16px;color:#444}
+label{display:block;font-size:14px;font-weight:bold;margin-bottom:6px}
+input{width:100%;box-sizing:border-box;font-size:16px;padding:9px 10px;border:1px solid #777;border-radius:3px}
+button{margin-top:16px;font-size:16px;padding:10px 18px;border:0;border-radius:3px;background:#622181;color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+input:focus-visible,button:focus-visible{outline:3px solid #14679e;outline-offset:1px}
+#fout{color:#b00020;font-size:14px;margin:12px 0 0;min-height:1.2em}
+</style>
+</head>
+<body>
+<form id="f" hidden>
+<h1>Afgeschermde testomgeving</h1>
+<p>Voer het wachtwoord in om deze pagina te bekijken.</p>
+<label for="w">Wachtwoord</label>
+<input id="w" type="password" autocomplete="current-password" required autofocus>
+<button id="b" type="submit">Bekijken</button>
+<p id="fout" role="alert"></p>
+</form>
+<script>
+(function(){
+var DATA="",SALT="c4733xOGnWClig5afT/LGQ==",ITER=600000,SLOT="testomgeving-sleutel-"+SALT;
+function bytes(b){var s=atob(b),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+function b64(a){var s="";a=new Uint8Array(a);for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)}
+function show(html){document.open();document.write(html);document.close()}
+function open(raw){
+  return crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]).then(function(k){
+    var d=bytes(DATA);return crypto.subtle.decrypt({name:"AES-GCM",iv:d.slice(0,12)},k,d.slice(12));
+  }).then(function(p){return new TextDecoder().decode(p)});
+}
+function derive(pw){
+  return crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]).then(function(k){
+    return crypto.subtle.deriveBits({name:"PBKDF2",salt:bytes(SALT),iterations:ITER,hash:"SHA-256"},k,256);
+  });
+}
+var f=document.getElementById("f"),fout=document.getElementById("fout"),b=document.getElementById("b");
+function ask(){f.hidden=false}
+f.addEventListener("submit",function(e){
+  e.preventDefault();fout.textContent="";b.disabled=true;
+  derive(document.getElementById("w").value).then(function(raw){
+    return open(raw).then(function(html){try{sessionStorage.setItem(SLOT,b64(raw))}catch(x){}show(html)});
+  }).catch(function(){b.disabled=false;fout.textContent="Het wachtwoord is onjuist."});
+});
+if(!window.crypto||!crypto.subtle){f.hidden=false;fout.textContent="Deze pagina werkt alleen via https in een moderne browser.";return}
+var saved=null;try{saved=sessionStorage.getItem(SLOT)}catch(x){}
+if(saved)open(bytes(saved)).then(show).catch(ask);else ask();
+})();
+</script>
+</body>
+</html>

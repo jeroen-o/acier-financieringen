@@ -1,0 +1,61 @@
+@charset 'UTF-8';
+
+@font-face {
+	font-family: 'Open Sans';
+	font-weight: 300;
+	font-display: swap;
+	src: url('/acier-financieringen/assets/fonts/open-sans/open-sans-light.woff2') format('woff2'),
+	     url('/acier-financieringen/assets/fonts/open-sans/open-sans-light.woff') format('woff');
+}
+@font-face {
+	font-family: 'open-sans-light';
+	font-weight: 300;
+	font-display: swap;
+	src: url('/acier-financieringen/assets/fonts/open-sans/open-sans-light.woff2') format('woff2'),
+	     url('/acier-financieringen/assets/fonts/open-sans/open-sans-light.woff') format('woff');
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-weight: 700;
+	font-display: swap;
+	src: url('/acier-financieringen/assets/fonts/open-sans/open-sans-bold.woff2') format('woff2'),
+	     url('/acier-financieringen/assets/fonts/open-sans/open-sans-bold.woff') format('woff');
+}
+@font-face {
+	font-family: 'open-sans-bold';
+	font-weight: 700;
+	font-display: swap;
+	src: url('/acier-financieringen/assets/fonts/open-sans/open-sans-bold.woff2') format('woff2'),
+	     url('/acier-financieringen/assets/fonts/open-sans/open-sans-bold.woff') format('woff');
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-weight: 600;
+	font-display: swap;
+	src: url('/acier-financieringen/assets/fonts/open-sans/open-sans-semibold.woff2') format('woff2'),
+	     url('/acier-financieringen/assets/fonts/open-sans/open-sans-semibold.woff') format('woff');
+}
+@font-face {
+	font-family: 'open-sans-semibold';
+	font-weight: 600;
+	font-display: swap;
+	src: url('/acier-financieringen/assets/fonts/open-sans/open-sans-semibold.woff2') format('woff2'),
+	     url('/acier-financieringen/assets/fonts/open-sans/open-sans-semibold.woff') format('woff');
+}
+
+@font-face {
+	font-family: 'Roboto';
+	font-weight: 300;
+	font-display: swap;
+	src: url('/acier-financieringen/assets/fonts/roboto/roboto-light.woff2') format('woff2'),
+	     url('/acier-financieringen/assets/fonts/roboto/roboto-light.woff') format('woff');
+}
+@font-face {
+	font-family: 'roboto-light';
+	font-weight: 300;
+	font-display: swap;
+	src: url('/acier-financieringen/assets/fonts/roboto/roboto-light.woff2') format('woff2'),
+	     url('/acier-financieringen/assets/fonts/roboto/roboto-light.woff') format('woff');
+}
