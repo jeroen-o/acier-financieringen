@@ -1,0 +1,24 @@
+/* Tarieventabellen — door de server gegenereerd uit data/rates.json */
+.rates-group{padding-bottom:0;padding-top:0}
+.rates-group .row-1{justify-content:center}
+.rates-group .col{align-items:flex-start;justify-content:center;max-width:738px;text-align:left}
+.rates-group .heading-1{font-size:18px;font-family:'open-sans-semibold';font-weight:600}
+.rates-group .heading-1.dark{color:#622181;text-shadow:none}
+.rates-group .rates-box{max-width:738px;width:100%;border:1px solid #ccc;border-radius:3px;display:table-row-group;text-align:center}
+.rates-group input{display:none}
+.rates-group label{width:50%;float:left;display:block}
+.rates-group .heading-3{font-size:20px;cursor:pointer;padding:15px}
+.rates-group input+label .heading-3{background-color:#eee;border-bottom:1px solid #ccc}
+.rates-group input:checked+label .heading-3{background-color:#fff;border-bottom:1px solid #fff}
+.rates-group input:focus-visible+label .heading-3{outline:2px solid #622181;outline-offset:-2px}
+.rates-group label+input+label .heading-3{border-left:1px solid #ccc}
+.rates-group .text-3{text-align:left;display:none;margin-bottom:0;padding-top:25px;float:left;width:100%;font-family:'open-sans-semibold';font-weight:600;font-size:15px;overflow-x:auto}
+.rates-group .rt-in-1:checked~.rt-c-1,
+.rates-group .rt-in-2:checked~.rt-c-2{display:block}
+.rates-group table{width:100%;border-collapse:collapse}
+.rates-group tr:nth-child(even){background-color:#f1f1f1}
+.rates-group td,.rates-group th{height:40px;width:20%;padding-left:10px;padding-right:10px;text-align:left;font-weight:inherit}
+.rates-group th{font-family:'open-sans-bold';color:#622181}
+.rates-group td:hover{background-color:#ddd}
+.rates-group tr:first-child{border-bottom:1px solid #622181}
+.rates-meta .text-4{font-size:16px;text-align:left;padding:25px 10px;width:100%;float:left}
