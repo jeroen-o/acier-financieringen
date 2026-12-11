@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Rentetarieven aanpassen - Acier Financieringen</title>
+<link rel="shortcut icon" type="image/png" href="/acier-financieringen/assets/files/favicon.png">
+<link rel="stylesheet" href="/acier-financieringen/assets/css/fonts.css">
+<style>
+:root{--paars:#622181;--blauw:#14679e;--lijn:#ccc;--grijs:#f1f1f1;--fout:#b00020;--ok:#1b7a3d}
+*{box-sizing:border-box}
+body{margin:0;font-family:'open-sans-light','Open Sans',Arial,sans-serif;color:#333;background:#fafafa;font-size:16px;line-height:1.5}
+header{background:#fff;border-bottom:1px solid var(--lijn);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header img{height:42px;display:block}
+header .wie{font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+main{max-width:860px;margin:0 auto;padding:24px 16px 120px}
+h1{font-family:'open-sans-semibold','Open Sans',Arial,sans-serif;color:var(--paars);font-size:26px;margin:0 0 8px}
+h2{font-family:'open-sans-semibold','Open Sans',Arial,sans-serif;color:var(--paars);font-size:18px;margin:0 0 12px}
+h3{font-family:'open-sans-semibold','Open Sans',Arial,sans-serif;font-size:15px;margin:18px 0 8px}
+.kaart{background:#fff;border:1px solid var(--lijn);border-radius:3px;padding:20px;margin:0 0 20px}
+.smal{max-width:440px;margin:40px auto}
+label{display:block;font-family:'open-sans-semibold','Open Sans',Arial,sans-serif;font-size:14px;margin:12px 0 4px}
+input{font:inherit;padding:8px 10px;border:1px solid #999;border-radius:3px;width:100%;background:#fff;color:#222}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--blauw);outline-offset:1px}
+input.fout{border-color:var(--fout);background:#fff3f4}
+button,.knop{font:inherit;font-family:'open-sans-semibold','Open Sans',Arial,sans-serif;cursor:pointer;border:1px solid var(--paars);background:var(--paars);color:#fff;border-radius:3px;padding:9px 18px;text-decoration:none;display:inline-block}
+button.licht,.knop.licht{background:#fff;color:var(--paars)}
+button.klein{padding:3px 9px;font-size:13px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.melding{padding:10px 12px;border-radius:3px;margin:12px 0;font-size:14px}
+.melding.fout{background:#fdecee;color:var(--fout);border:1px solid var(--fout)}
+.melding.waarschuwing{background:#fff8e6;color:#7a5b00;border:1px solid #e0c060}
+.tabel{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:5px 6px;text-align:left;font-size:14px}
+thead th{color:var(--paars);font-family:'open-sans-bold','Open Sans',Arial,sans-serif;border-bottom:1px solid var(--paars)}
+tbody tr:nth-child(even){background:var(--grijs)}
+td input{text-align:right;min-width:74px}
+td:first-child input{text-align:left;min-width:130px}
+.pct{position:relative}
+.pct input{padding-right:24px}
+.pct::after{content:'%';position:absolute;right:9px;top:50%;transform:translateY(-50%);color:#666;pointer-events:none}
+.balk{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--lijn);padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.balk .status{font-size:14px;color:#555}
+.datum{max-width:220px}
+.hint{font-size:13px;color:#666;margin:4px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <a href="/acier-financieringen/"><img src="/acier-financieringen/assets/files/acier-fullcolor.svg" alt="Acier Financieringen – naar de website"></a>
+  <div class="wie" id="wie" hidden>
+    <span id="wieNaam"></span>
+    <button class="licht klein" id="uitloggen" type="button">Afsluiten</button>
+  </div>
+</header>
+<main>
+  <!-- Stap 1: wachtwoord -->
+  <section class="kaart smal" id="wwView">
+    <h1>Rentetarieven aanpassen</h1>
+    <p>Voer het wachtwoord in om de editor te openen.</p>
+    <div class="melding fout" id="wwFout" role="alert" hidden></div>
+    <form id="wwForm">
+      <label for="ww">Wachtwoord</label>
+      <input id="ww" type="password" autocomplete="off" autofocus required>
+      <p style="margin:18px 0 0"><button type="submit">Openen</button></p>
+    </form>
+  </section>
+
+  <!-- Stap 2: editor -->
+  <section id="editView" hidden>
+    <h1>Rentetarieven aanpassen</h1>
+    <div class="kaart">
+      <label for="datum" style="margin-top:0">Tarieven voor het laatst gewijzigd op</label>
+      <input class="datum" id="datum" type="date" required>
+    </div>
+    <div id="groepen"></div>
+
+    <div class="kaart">
+      <h2>Publiceren</h2>
+      <p>Wijzigingen gaan live op <a href="/acier-financieringen/onze-rentetarieven/" target="_blank" rel="noopener">de tarievenpagina</a>, ongeveer een minuut na het publiceren.</p>
+      <label for="token">GitHub-toegangstoken</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_… of github_pat_…">
+      <p class="hint">Nodig om rechtstreeks te publiceren. Fine-grained token, alleen deze repository, permissie “Contents: Read and write”. Blijft alleen in dit tabblad.</p>
+      <p style="margin:16px 0 0;display:flex;gap:12px;flex-wrap:wrap">
+        <button type="button" id="publiceer">Publiceren naar de website</button>
+        <button type="button" class="licht" id="download">Bestand downloaden</button>
+      </p>
+      <p class="hint">Geen token? Download het bestand en upload het in GitHub onder <code>onze-rentetarieven/index.html</code> (Add file → Upload files).</p>
+    </div>
+
+    <div class="balk">
+      <span class="status" id="status" role="status" aria-live="polite">Geen wijzigingen</span>
+      <button class="licht" type="button" id="herstel" disabled>Wijzigingen ongedaan maken</button>
+    </div>
+  </section>
+</main>
+
+<script src="./rates-logic.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var L = window.RatesLogic;
+  var REPO = 'jeroen-o/acier-financieringen', BRANCH = 'main', PAD = 'onze-rentetarieven/index.html';
+  var WACHTWOORD = 'Jeroen';
+  var origineel = null, werk = null, paginaHtml = null, sha = null, bezig = false;
+
+  /* ---- GitHub ---- */
+  function gh(methode, pad, body, token) {
+    return fetch('https://api.github.com' + pad, {
+      method: methode, cache: 'no-store',
+      headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28' },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { var e = new Error(j.message || 'Er ging iets mis'); e.status = r.status; throw e; }
+        return j;
+      });
+    });
+  }
+  function naarB64(tekst) { var b = new TextEncoder().encode(tekst), s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); }
+  function vanB64(b64) { var s = atob(b64.replace(/\s/g, '')), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new TextDecoder().decode(b); }
+
+  /* ---- editor ---- */
+  function fmt(v) { return v === null ? '' : v.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    for (var k in attrs || {}) { if (k === 'text') e.textContent = attrs[k]; else if (k in e && k !== 'list') e[k] = attrs[k]; else e.setAttribute(k, attrs[k]); }
+    (kids || []).forEach(function (c) { e.appendChild(c); });
+    return e;
+  }
+  function teken() {
+    var wrap = $('groepen'); wrap.textContent = '';
+    $('datum').value = werk.updated;
+    werk.groups.forEach(function (g) {
+      var kaart = el('div', { className: 'kaart' }, [el('h2', { text: g.title })]);
+      g.tabs.forEach(function (t) {
+        kaart.appendChild(el('h3', { text: t.name }));
+        var kop = el('tr', {}, [el('th', { text: 'Rentevaste periode', scope: 'col' })].concat(
+          t.columns.map(function (c) { return el('th', { text: c, scope: 'col' }); })));
+        var body = el('tbody');
+        t.rows.forEach(function (r, ri) {
+          var naam = el('input', { value: r.label, maxLength: 80, 'aria-label': 'Naam rij ' + (ri + 1) });
+          naam.addEventListener('input', function () { r.label = naam.value; naam.classList.toggle('fout', !naam.value.trim()); gewijzigd(); });
+          var tr = el('tr', {}, [el('td', {}, [naam])]);
+          r.values.forEach(function (v, ci) {
+            var inp = el('input', { value: fmt(v), inputMode: 'decimal', placeholder: 'n.v.t.', 'aria-label': g.title + ', ' + t.name + ', ' + r.label + ', ' + t.columns[ci] });
+            inp.addEventListener('input', function () { var n = L.parsePct(inp.value); inp.classList.toggle('fout', n !== null && (isNaN(n) || n > 25)); r.values[ci] = n; gewijzigd(); });
+            inp.addEventListener('blur', function () { var n = L.parsePct(inp.value); if (n === null || !isNaN(n)) inp.value = fmt(n); });
+            tr.appendChild(el('td', {}, [el('div', { className: 'pct' }, [inp])]));
+          });
+          body.appendChild(tr);
+        });
+        kaart.appendChild(el('div', { className: 'tabel' }, [el('table', {}, [el('thead', {}, [kop]), body])]));
+      });
+      wrap.appendChild(kaart);
+    });
+  }
+  function geldig() {
+    try { L.validate(JSON.parse(JSON.stringify(werk))); return true; } catch (e) { return false; }
+  }
+  function gewijzigd() {
+    var anders = JSON.stringify(werk) !== JSON.stringify(origineel), ok = geldig();
+    $('herstel').disabled = !anders || bezig;
+    $('publiceer').disabled = bezig || !ok || !anders;
+    $('download').disabled = bezig || !ok;
+    $('status').textContent = bezig ? $('status').textContent : !anders ? 'Geen wijzigingen' : ok ? 'Niet-gepubliceerde wijzigingen' : 'Controleer de rood gemarkeerde velden';
+  }
+
+  function toonEditor() {
+    $('wwView').hidden = true; $('editView').hidden = false; $('wie').hidden = false; $('wieNaam').textContent = 'Editor geopend';
+    // huidige tarieven laden uit de gepubliceerde pagina (zonder token)
+    fetch('/acier-financieringen/' + PAD + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('Kon de tarievenpagina niet laden'); return r.text();
+    }).then(function (html) {
+      paginaHtml = html;
+      origineel = L.parseRegion(L.extractRegion(html));
+      werk = JSON.parse(JSON.stringify(origineel));
+      teken(); gewijzigd();
+    }).catch(function (e) { $('status').textContent = 'Laden mislukt: ' + e.message; });
+  }
+
+  function nieuwePagina(bron) { return L.splicePage(bron, L.renderRegion(werk)); }
+
+  $('wwForm').addEventListener('submit', function (e) {
+    e.preventDefault(); $('wwFout').hidden = true;
+    if ($('ww').value === WACHTWOORD) { $('ww').value = ''; toonEditor(); }
+    else { $('wwFout').textContent = 'Onjuist wachtwoord.'; $('wwFout').hidden = false; }
+  });
+  $('uitloggen').addEventListener('click', function () {
+    if (JSON.stringify(werk) !== JSON.stringify(origineel) && !confirm('Er zijn niet-gepubliceerde wijzigingen. Afsluiten?')) return;
+    location.reload();
+  });
+  $('datum').addEventListener('input', function () { werk.updated = $('datum').value; gewijzigd(); });
+  $('herstel').addEventListener('click', function () { werk = JSON.parse(JSON.stringify(origineel)); teken(); gewijzigd(); });
+
+  $('download').addEventListener('click', function () {
+    try { L.validate(JSON.parse(JSON.stringify(werk))); } catch (e) { alert(e.message); return; }
+    var blob = new Blob([nieuwePagina(paginaHtml)], { type: 'text/html' });
+    var a = el('a', { href: URL.createObjectURL(blob), download: 'index.html' });
+    document.body.appendChild(a); a.click(); a.remove();
+    $('status').textContent = 'Bestand gedownload. Upload het in GitHub onder ' + PAD + '.';
+  });
+
+  $('publiceer').addEventListener('click', function () {
+    try { L.validate(JSON.parse(JSON.stringify(werk))); } catch (e) { alert(e.message); return; }
+    var token = $('token').value.trim();
+    if (!token) { alert('Vul een GitHub-token in, of gebruik “Bestand downloaden”.'); $('token').focus(); return; }
+    if (!confirm('De gewijzigde tarieven worden op de website gepubliceerd. Doorgaan?')) return;
+    bezig = true; gewijzigd(); $('status').textContent = 'Bezig met publiceren…';
+    // altijd de meest actuele versie van de pagina ophalen (voor sha en om andere wijzigingen te behouden)
+    gh('GET', '/repos/' + REPO + '/contents/' + PAD + '?ref=' + encodeURIComponent(BRANCH), null, token).then(function (j) {
+      sha = j.sha;
+      var nieuw = nieuwePagina(vanB64(j.content));
+      return gh('PUT', '/repos/' + REPO + '/contents/' + PAD, {
+        message: 'Rentetarieven aangepast', content: naarB64(nieuw), sha: sha, branch: BRANCH
+      }, token);
+    }).then(function () {
+      origineel = JSON.parse(JSON.stringify(werk)); bezig = false; gewijzigd();
+      $('status').textContent = 'Gepubliceerd. De website wordt bijgewerkt; dit duurt ongeveer een minuut.';
+    }).catch(function (err) {
+      bezig = false; gewijzigd();
+      $('status').textContent = err.status === 401 ? 'Publiceren mislukt: het token is ongeldig of verlopen.'
+        : err.status === 404 ? 'Publiceren mislukt: dit token heeft geen toegang tot de repository.'
+        : err.status === 409 ? 'Publiceren mislukt: de pagina is intussen gewijzigd. Sluit af en open opnieuw.'
+        : 'Publiceren mislukt: ' + err.message;
+    });
+  });
+
+  window.addEventListener('beforeunload', function (e) {
+    if (werk && JSON.stringify(werk) !== JSON.stringify(origineel)) { e.preventDefault(); e.returnValue = ''; }
+  });
+})();
+</script>
+</body>
+</html>
